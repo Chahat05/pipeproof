@@ -1,0 +1,30 @@
+PHI scan: patients_synthetic.csv  (40 rows sampled)
+Guardrail only - not a HIPAA de-identification or compliance determination.
+
+PHI   mrn                  column name -> MRN; values: MRN x40
+      masked examples: MRN: *****0001, MRN: *****0002, MRN: *****0003
+PHI   first_name           column name -> NAME
+PHI   last_name            column name -> NAME
+PHI   dob                  column name -> DATE; values: DATE x40
+      masked examples: DATE: ****-*4-12, DATE: ****-*3-19, DATE: ****-*1-07
+PHI   ssn                  column name -> SSN; values: SSN x40
+      masked examples: SSN: ***-**-3572, SSN: ***-**-2845, SSN: ***-**-2703
+PHI   phone                column name -> PHONE; values: PHONE x40
+      masked examples: PHONE: (***) ***-2371, PHONE: (***) ***-9819, PHONE: (***) ***-2797
+PHI   street               column name -> ADDRESS; values: ADDRESS x40
+      masked examples: ADDRESS: 2*** ***** **, ADDRESS: 2*** ****** **, ADDRESS: 8*** ****** ***
+PHI   city                 column name -> CITY
+PHI   zip                  column name -> ZIP; values: RESTRICTED_ZIP3 x1
+PHI   email                column name -> EMAIL; values: EMAIL x40
+      masked examples: EMAIL: j*****.*********@*******.***, EMAIL: q****.******@*******.***, EMAIL: p*****.******@*******.***
+PHI   age                  column name -> AGE; values: AGE_OVER_89 x1
+PHI   note                 values: DATE x40, NAME x40, PHONE x40
+      masked examples: NAME: J***** *********, DATE: ****-*4-12, PHONE: (***) ***-2371
+
+already redacted: age
+
+no rule matched: state, dx_code
+
+12 of 14 columns contain likely identifiers -> REDACT BEFORE SHARING
+
+[exit code 3]

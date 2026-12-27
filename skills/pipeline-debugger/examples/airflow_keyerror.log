@@ -1,0 +1,23 @@
+[2026-03-02, 06:00:01 UTC] {taskinstance.py:1157} INFO - Dependencies all met for <TaskInstance: orders_daily.transform scheduled__2026-03-01T06:00:00+00:00 [queued]>
+[2026-03-02, 06:00:01 UTC] {taskinstance.py:1359} INFO - Starting attempt 1 of 2
+[2026-03-02 06:00:02] {transform_task.py:22} INFO - Reading s3://acme-raw/orders/dt=2026-03-01/orders.csv
+[2026-03-02 06:00:04] {transform_task.py:25} INFO - 48211 rows read, 0 errors in header sniff
+[2026-03-02 06:00:05] {taskinstance.py:1937} ERROR - Task failed with exception
+Traceback (most recent call last):
+  File "/home/airflow/.local/lib/python3.11/site-packages/airflow/models/taskinstance.py", line 433, in _execute_task
+    result = execute_callable(context=context, **execute_callable_kwargs)
+  File "/home/airflow/.local/lib/python3.11/site-packages/airflow/operators/python.py", line 192, in execute
+    return_value = self.execute_callable()
+  File "/opt/airflow/dags/etl/transform_task.py", line 31, in run
+    rows = enrich(load_orders(local_path))
+  File "/opt/airflow/dags/etl/transform.py", line 12, in enrich
+    r["customer_key"] = int(r["customer_id"])  # breaks when the feed renames the column
+KeyError: 'customer_id'
+[2026-03-02 06:00:05] {taskinstance.py:1400} INFO - Marking task as UP_FOR_RETRY. dag_id=orders_daily, task_id=transform
+[2026-03-02, 06:05:06 UTC] {taskinstance.py:1359} INFO - Starting attempt 2 of 2
+[2026-03-02 06:05:09] {taskinstance.py:1937} ERROR - Task failed with exception
+Traceback (most recent call last):
+  File "/opt/airflow/dags/etl/transform.py", line 12, in enrich
+    r["customer_key"] = int(r["customer_id"])  # breaks when the feed renames the column
+KeyError: 'customer_id'
+[2026-03-02 06:05:09] {taskinstance.py:1400} INFO - Marking task as FAILED. dag_id=orders_daily, task_id=transform

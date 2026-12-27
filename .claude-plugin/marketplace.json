@@ -1,0 +1,12 @@
+{
+  "name": "pipeproof",
+  "description": "Evidence-first skills for data and AI engineers",
+  "owner": { "name": "Chahat Ajmera", "email": "chahatajmera05@gmail.com" },
+  "plugins": [
+    {
+      "name": "pipeproof",
+      "source": "./",
+      "description": "8 skills + 2 subagents: sql-reviewer, data-quality-gate, pipeline-debugger, dbt-model-reviewer, schema-drift-check, phi-safe-handling, migration-reconcile, snowflake-cost-check, skeptic-reviewer, test-writer."
+    }
+  ]
+}

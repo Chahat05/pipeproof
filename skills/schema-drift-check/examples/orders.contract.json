@@ -1,0 +1,36 @@
+{
+  "source": "orders_2026-03-01.csv",
+  "columns": [
+    {
+      "name": "order_id",
+      "type": "BIGINT",
+      "position": 1
+    },
+    {
+      "name": "customer_id",
+      "type": "BIGINT",
+      "position": 2
+    },
+    {
+      "name": "status",
+      "type": "VARCHAR",
+      "position": 3
+    },
+    {
+      "name": "order_total",
+      "type": "DOUBLE",
+      "position": 4
+    },
+    {
+      "name": "created_at",
+      "type": "TIMESTAMP",
+      "position": 5
+    },
+    {
+      "name": "email",
+      "type": "VARCHAR",
+      "position": 6
+    }
+  ],
+  "rows": 120
+}

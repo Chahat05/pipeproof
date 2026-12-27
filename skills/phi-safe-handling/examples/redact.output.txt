@@ -1,0 +1,8 @@
+{
+  "written": "patients_synthetic.redacted.csv",
+  "rows": 40,
+  "residual_value_hits": {},
+  "note": "Review residual hits and free-text columns by hand before sharing."
+}
+
+[exit code 0]

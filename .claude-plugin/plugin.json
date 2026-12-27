@@ -1,0 +1,10 @@
+{
+  "name": "pipeproof",
+  "displayName": "PipeProof",
+  "version": "0.1.0",
+  "description": "Skills and subagents that catch the data bugs coding agents ship: fan-out joins, NULL traps, failed pruning, schema drift, unreconciled migrations, PHI in prompts. Every finding comes with SQL or log evidence.",
+  "author": { "name": "Chahat Ajmera", "email": "chahatajmera05@gmail.com" },
+  "license": "MIT",
+  "keywords": ["data-engineering", "sql", "dbt", "duckdb", "snowflake", "data-quality", "schema-drift", "hipaa", "agent-skills"],
+  "agents": ["./agents/skeptic-reviewer.md", "./agents/test-writer.md"]
+}

@@ -1,0 +1,8 @@
+26/03/02 02:14:07 INFO DAGScheduler: Submitting 400 missing tasks from ResultStage 7 (MapPartitionsRDD[41] at save at job.py:88)
+26/03/02 02:31:55 WARN TaskSetManager: Lost task 17.0 in stage 7.0 (TID 2817) (10.0.3.21 executor 4): ExecutorLostFailure (executor 4 exited caused by one of the running tasks) Reason: Container killed by YARN for exceeding memory limits. 14.2 GB of 14 GB physical memory used.
+26/03/02 02:31:55 INFO TaskSetManager: Task 17 in stage 7.0 input size 9.8 GiB; median task input 61.0 MiB
+26/03/02 02:44:12 ERROR TaskSetManager: Task 17 in stage 7.0 failed 4 times; aborting job
+26/03/02 02:44:12 ERROR FileFormatWriter: Aborting job 3e1d.
+org.apache.spark.SparkException: Job aborted due to stage failure: Task 17 in stage 7.0 failed 4 times
+	at org.apache.spark.scheduler.DAGScheduler.failJobAndIndependentStages(DAGScheduler.scala:2672)
+	at org.apache.spark.scheduler.DAGScheduler.abortStage(DAGScheduler.scala:2608)

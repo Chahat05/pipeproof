@@ -1,0 +1,10 @@
+schema drift: orders.contract.json  ->  orders_2026-03-02.csv
+rows: 120 -> 120
+
+BREAKING  possible_rename   customer_id -> cust_id       'customer_id' removed and 'cust_id' added (match score 1.00); every reader of 'customer_id' fails or reads NULL. Confirm the rename with the producer.
+BREAKING  type_changed      created_at                   TIMESTAMP -> DATE: time of day / time zone information is lost or reinterpreted
+SAFE      column_added      channel                      new column 'channel' (VARCHAR); breaks only SELECT * consumers and positional inserts
+
+2 breaking, 0 risky, 1 safe  ->  BLOCK
+
+[exit code 2]

@@ -1,0 +1,46 @@
+reconcile legacy_orders.csv -> migrated_orders.csv  key: order_id
+
+FAIL  row_count                    source 337 vs target 339
+        prove: WITH s AS (SELECT * FROM read_csv_auto('legacy_orders.csv', header=true, all_varchar=false)), t AS (SELECT * FROM read_csv_auto('migrated_orders.csv', header=true, all_varchar=false)) SELECT (SELECT COUNT(*) FROM s) AS source_rows, (SELECT COUNT(*) FROM t) AS target_rows;
+PASS  duplicate_keys_source        0 keys duplicated (0 extra rows)
+FAIL  duplicate_keys_target        3 keys duplicated (3 extra rows)
+        e.g. ['1434', '2']
+        e.g. ['570', '2']
+        e.g. ['1687', '2']
+        prove: WITH s AS (SELECT * FROM read_csv_auto('legacy_orders.csv', header=true, all_varchar=false)), t AS (SELECT * FROM read_csv_auto('migrated_orders.csv', header=true, all_varchar=false)) SELECT "order_id", COUNT(*) AS n FROM t GROUP BY "order_id" HAVING COUNT(*) > 1 ORDER BY n DESC;
+FAIL  missing_in_target            1 keys
+        e.g. ['1']
+        prove: WITH s AS (SELECT * FROM read_csv_auto('legacy_orders.csv', header=true, all_varchar=false)), t AS (SELECT * FROM read_csv_auto('migrated_orders.csv', header=true, all_varchar=false)) SELECT s."order_id" FROM s WHERE NOT EXISTS (SELECT 1 FROM t WHERE s."order_id" IS NOT DISTINCT FROM t."order_id");
+PASS  extra_in_target              0 keys
+PASS  schema                       identical
+FAIL  values:customer_id           17 matched rows differ
+        e.g. ['251', '150', '9001']
+        e.g. ['429', '247', 'None']
+        e.g. ['439', '75', 'None']
+        prove: WITH s AS (SELECT * FROM read_csv_auto('legacy_orders.csv', header=true, all_varchar=false)), t AS (SELECT * FROM read_csv_auto('migrated_orders.csv', header=true, all_varchar=false)) SELECT s."order_id", s."customer_id" AS source_value, t."customer_id" AS target_value FROM s JOIN t ON s."order_id" IS NOT DISTINCT FROM t."order_id" WHERE (s."customer_id" IS NULL) <> (t."customer_id" IS NULL) OR ABS(s."customer_id" - t."customer_id") > 0.005;
+FAIL  values:status                7 matched rows differ
+        e.g. ['44', 'refunded', 'SHIPPED ']
+        e.g. ['553', 'shipped', 'SHIPPED ']
+        e.g. ['904', 'refunded', 'SHIPPED ']
+        prove: WITH s AS (SELECT * FROM read_csv_auto('legacy_orders.csv', header=true, all_varchar=false)), t AS (SELECT * FROM read_csv_auto('migrated_orders.csv', header=true, all_varchar=false)) SELECT s."order_id", s."status" AS source_value, t."status" AS target_value FROM s JOIN t ON s."order_id" IS NOT DISTINCT FROM t."order_id" WHERE s."status"::VARCHAR IS DISTINCT FROM t."status"::VARCHAR;
+FAIL  values:order_total           4 matched rows differ
+        e.g. ['624', '500.97', '-500.97']
+        e.g. ['1273', '18.37', '-18.37']
+        e.g. ['1404', '175.96', '-175.96']
+        prove: WITH s AS (SELECT * FROM read_csv_auto('legacy_orders.csv', header=true, all_varchar=false)), t AS (SELECT * FROM read_csv_auto('migrated_orders.csv', header=true, all_varchar=false)) SELECT s."order_id", s."order_total" AS source_value, t."order_total" AS target_value FROM s JOIN t ON s."order_id" IS NOT DISTINCT FROM t."order_id" WHERE (s."order_total" IS NULL) <> (t."order_total" IS NULL) OR ABS(s."order_total" - t."order_total") > 0.005;
+PASS  values:created_at            0 matched rows differ
+FAIL  values:email                 9 matched rows differ
+        e.g. ['258', 'elliot.lund104@example.com', 'elliot.lund104 at example.com']
+        e.g. ['534', 'casey.rahman107@example.com', 'casey.rahman107 at example.com']
+        e.g. ['857', 'kai.silva120@example.com', 'kai.silva120 at example.com']
+        prove: WITH s AS (SELECT * FROM read_csv_auto('legacy_orders.csv', header=true, all_varchar=false)), t AS (SELECT * FROM read_csv_auto('migrated_orders.csv', header=true, all_varchar=false)) SELECT s."order_id", s."email" AS source_value, t."email" AS target_value FROM s JOIN t ON s."order_id" IS NOT DISTINCT FROM t."order_id" WHERE s."email"::VARCHAR IS DISTINCT FROM t."email"::VARCHAR;
+FAIL  sum:order_total              source 93890.58999999992 vs target 92303.19999999992
+        prove: WITH s AS (SELECT * FROM read_csv_auto('legacy_orders.csv', header=true, all_varchar=false)), t AS (SELECT * FROM read_csv_auto('migrated_orders.csv', header=true, all_varchar=false)) SELECT (SELECT SUM("order_total") FROM s) AS source_sum, (SELECT SUM("order_total") FROM t) AS target_sum;
+
+could not verify:
+  - business rules and transformations (only like-for-like values are compared)
+
+8 failing checks -> DOES NOT RECONCILE
+For multi-table migrations and root-cause diagnosis: https://github.com/Chahat05/parity
+
+[exit code 1]

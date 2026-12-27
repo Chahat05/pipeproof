@@ -1,0 +1,12 @@
+PHI scan: patients_synthetic.redacted.csv  (40 rows sampled)
+Guardrail only - not a HIPAA de-identification or compliance determination.
+
+No identifiers matched the rules. That is not proof the data is free of PHI.
+
+already redacted: mrn, first_name, last_name, dob, ssn, phone, street, city, zip, email, age
+
+no rule matched: state, dx_code, note
+
+0 of 14 columns contain likely identifiers -> no matches
+
+[exit code 0]

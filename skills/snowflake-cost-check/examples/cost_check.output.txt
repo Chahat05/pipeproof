@@ -1,0 +1,70 @@
+Snowflake cost check: 526 queries, 2026-03-01 00:23:00 -> 2026-03-14 22:14:00
+attributed compute: ~63.09 credits (~$189 at $3.0/credit; estimate, see --help)
+
+HIGH   CC001 Full scans: partition pruning not working  [15 queries, ~26.02 credits, TRANSFORM_WH]
+  why: Median 97% of micro-partitions scanned (294.2 GB per run). The WHERE clause wraps a column in a function, which defeats pruning.
+  fix: Filter on the bare column the table is naturally ordered/clustered by (e.g. event_ts >= x AND event_ts < y, not DATE(event_ts) = x); if no such filter exists, consider a clustering key or a pre-aggregated table.
+  evidence: PARTITIONS_SCANNED/PARTITIONS_TOTAL median 0.97 over 15 runs; e.g. query_id 01b000000121
+  sql: SELECT * FROM raw.events WHERE DATE(event_ts) = '2026-03-01'
+
+HIGH   CC001 Full scans: partition pruning not working  [6 queries, ~17.89 credits, TRANSFORM_WH]
+  why: Median 94% of micro-partitions scanned (60.0 GB per run). The query has no WHERE filter at all.
+  fix: Filter on the bare column the table is naturally ordered/clustered by (e.g. event_ts >= x AND event_ts < y, not DATE(event_ts) = x); if no such filter exists, consider a clustering key or a pre-aggregated table.
+  evidence: PARTITIONS_SCANNED/PARTITIONS_TOTAL median 0.94 over 6 runs; e.g. query_id 01b000000221
+  sql: MERGE INTO marts.fct_orders t USING staging.orders s ON t.order_id = s.order_id WHEN MATCHED THEN UPDATE SET amount = s.amount
+
+HIGH   CC001 Full scans: partition pruning not working  [5 queries, ~17.03 credits, TRANSFORM_WH]
+  why: Median 83% of micro-partitions scanned (80.0 GB per run). The query has no WHERE filter at all.
+  fix: Filter on the bare column the table is naturally ordered/clustered by (e.g. event_ts >= x AND event_ts < y, not DATE(event_ts) = x); if no such filter exists, consider a clustering key or a pre-aggregated table.
+  evidence: PARTITIONS_SCANNED/PARTITIONS_TOTAL median 0.83 over 5 runs; e.g. query_id 01b000000136
+  sql: SELECT o.*, e.* FROM marts.orders o JOIN raw.events e ON e.customer_id = o.customer_id
+
+HIGH   CC002 Spilling to remote storage  [5 queries, ~17.03 credits, TRANSFORM_WH]
+  why: 215.4 GB spilled to remote storage: the operation's working set did not fit in warehouse memory or local disk; these queries run many times slower.
+  fix: First look for an exploding join or a huge GROUP BY/ORDER BY/window (check join keys and filter earlier); if the query is right, run it on a larger warehouse, which often costs less in total because it finishes faster.
+  evidence: BYTES_SPILLED_TO_REMOTE_STORAGE > 0; e.g. query_id 01b000000136
+  sql: SELECT o.*, e.* FROM marts.orders o JOIN raw.events e ON e.customer_id = o.customer_id
+
+MEDIUM CC008 Long-running queries that failed  [6 queries, ~17.89 credits, TRANSFORM_WH]
+  why: 6 runs failed after a median 22.2 min; the compute is billed and the work is lost (often retried).
+  fix: Fix the error (see ERROR_MESSAGE) and fail fast: validate inputs before the heavy step; set STATEMENT_TIMEOUT_IN_SECONDS on the warehouse.
+  evidence: EXECUTION_STATUS = FAIL and EXECUTION_TIME >= 60 s; e.g. query_id 01b000000221
+  sql: MERGE INTO marts.fct_orders t USING staging.orders s ON t.order_id = s.order_id WHEN MATCHED THEN UPDATE SET amount = s.amount
+
+MEDIUM CC005 Same query re-run many times  [120 queries, ~0.85 credits, BI_WH]
+  why: 120 runs of the same query pattern; median warehouse cache hit 10%. Results are recomputed each time (result cache is skipped when the data changed, the SQL text differs, or it uses functions like CURRENT_TIMESTAMP()).
+  fix: Materialize it (table/dynamic table/materialized view refreshed on the data's schedule), remove non-deterministic functions so the result cache applies, or lower the dashboard refresh rate.
+  evidence: 120 executions of byte-identical SQL text; e.g. query_id 01b000000001
+  sql: SELECT region, SUM(revenue) FROM marts.daily_revenue WHERE day >= CURRENT_DATE - 30 GROUP BY 1
+
+MEDIUM CC007 REPORTING_WH is oversized for its workload  [50 queries, ~0.62 credits, REPORTING_WH]
+  why: 50 queries on 2X-LARGE: median 19 MB scanned and 1.5 s execution, no spill. Each size step doubles credits/hour.
+  fix: Try one or two sizes smaller and compare run times for a week; also check AUTO_SUSPEND (60 s is usually enough for BI warehouses).
+  evidence: median BYTES_SCANNED < 1 GB and EXECUTION_TIME < 10 s on LARGE+; e.g. query_id 01b000000171
+  sql: SELECT name FROM marts.dim_product WHERE product_id = 7285
+
+MEDIUM CC004 Queries queueing on ETL_WH  [30 queries, ~0.59 credits, ETL_WH]
+  why: 30 queries waited a median 168 s for a free slot (QUEUED_OVERLOAD_TIME): the warehouse is saturated by concurrency.
+  fix: Use a multi-cluster warehouse (scaling policy STANDARD) for concurrency, or move ETL and BI to separate warehouses; sizing up helps only if individual queries are slow.
+  evidence: QUEUED_OVERLOAD_TIME >= 30 s; e.g. query_id 01b000000141
+  sql: INSERT INTO staging.load_0 SELECT * FROM raw.landing_0
+
+LOW    CC006 SELECT * on large tables  [15 queries, ~26.02 credits, TRANSFORM_WH]
+  why: Snowflake is columnar: SELECT * reads every column's micro-partition data.
+  fix: Select only the needed columns.
+  evidence: query text starts with SELECT * and BYTES_SCANNED >= 1 GB; e.g. query_id 01b000000121
+  sql: SELECT * FROM raw.events WHERE DATE(event_ts) = '2026-03-01'
+
+Top query patterns by attributed credits:
+   41.2%     26.02 cr     15 runs  TRANSFORM_WH: SELECT * FROM raw.events WHERE DATE(event_ts) = '2026-03-01'
+   28.4%     17.89 cr      6 runs  TRANSFORM_WH: MERGE INTO marts.fct_orders t USING staging.orders s ON t.order_id = s.order_id WHEN MATCH
+   27.0%     17.03 cr      5 runs  TRANSFORM_WH: SELECT o.*, e.* FROM marts.orders o JOIN raw.events e ON e.customer_id = o.customer_id
+    1.4%      0.85 cr    120 runs  BI_WH: SELECT region, SUM(revenue) FROM marts.daily_revenue WHERE day >= CURRENT_DATE - 30 GROUP 
+    1.0%      0.62 cr     50 runs  REPORTING_WH: SELECT name FROM marts.dim_product WHERE product_id = 7285
+    0.2%      0.12 cr      5 runs  ETL_WH: INSERT INTO staging.load_5 SELECT * FROM raw.landing_5
+    0.2%      0.11 cr      5 runs  ETL_WH: INSERT INTO staging.load_1 SELECT * FROM raw.landing_1
+    0.2%       0.1 cr      5 runs  ETL_WH: INSERT INTO staging.load_0 SELECT * FROM raw.landing_0
+    0.2%       0.1 cr      5 runs  ETL_WH: INSERT INTO staging.load_2 SELECT * FROM raw.landing_2
+    0.1%      0.09 cr      5 runs  ETL_WH: INSERT INTO staging.load_4 SELECT * FROM raw.landing_4
+
+[exit code 0]

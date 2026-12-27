@@ -1,0 +1,11 @@
+rows: 192
+
+column                   type           null%  distinct             min             max  flags
+order_id                 BIGINT          0.0%       189               1            1973  
+customer_id              BIGINT          6.2%       133               2            9005  
+status                   VARCHAR         0.0%         5        SHIPPED          shipped  
+order_total              DOUBLE          0.0%       189         -500.97          987.63  
+created_at               TIMESTAMP       0.0%       189  2026-01-02 21:  2026-03-30 22:  
+email                    VARCHAR         0.0%       139  avery.byrne296  tatum.tanaka43  
+
+[exit code 0]

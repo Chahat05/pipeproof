@@ -1,0 +1,47 @@
+HIGH   DBT003  fct_orders  (models/marts/fct_orders.sql:1)
+  Incremental model without unique_key appends rows: a re-run, a retry or a late update inserts duplicates.
+  fix: Set unique_key to the model's grain (and incremental_strategy='merge' or 'delete+insert'), plus a unique test on that key.
+
+HIGH   DBT004  fct_orders  (models/marts/fct_orders.sql:1)
+  No grain test: no column has both unique and not_null (and no unique_combination_of_columns). A fan-out upstream would pass every test.
+  fix: Add unique + not_null on the primary key (or dbt_utils.unique_combination_of_columns).
+
+HIGH   SR001  fct_orders  (models/marts/fct_orders.sql:9)
+  [sql] SUM(o.order_total) is computed after joining stg_order_items on order_id, which is not a unique key of stg_order_items: each o row is repeated once per matching stg_order_items row, so o.order_total is multiplied (fan-out).
+  fix: Aggregate stg_order_items to one row per order_id in a CTE before joining, or compute SUM(o.order_total) at the o grain. SUM(DISTINCT ...) is not a fix (it also merges equal values).
+
+HIGH   SR004  fct_orders  (models/marts/fct_orders.sql:13)
+  [sql] c is LEFT JOINed, but the WHERE clause filters on c.region. Rows with no match have NULL there, the filter drops them, and the LEFT JOIN silently becomes an INNER JOIN.
+  fix: Move the condition into the join: LEFT JOIN analytics.prod.dim_customers c ON ... AND c.region ..., or make the INNER JOIN explicit if that is what you want.
+
+HIGH   DBT001  fct_refunds  (models/marts/fct_refunds.sql:2)
+  ref('stg_refunds') points to a model that does not exist in this project.
+  fix: Fix the model name (or add the package that provides it); `dbt parse` in CI catches this.
+
+MEDIUM DBT006  dim_customers  (models/marts/dim_customers.sql:1)
+  Mart/intermediate model reads a source() directly, skipping the staging layer (renames, casts and de-dup get re-implemented here).
+  fix: Select from the staging model of that source instead.
+
+MEDIUM DBT008  dim_customers  (models/marts/dim_customers.sql:1)
+  Model has no YAML entry: no description, no tests.
+  fix: Add it to a schema .yml with a description and grain tests.
+
+MEDIUM DBT007  fct_orders  (models/marts/schema.yml:1)
+  Column 'discount_total' is documented/tested in YAML but never appears in the model SQL (renamed or removed?). Its tests may be passing against nothing or erroring.
+  fix: Rename/remove it in the YAML, or restore the column.
+
+MEDIUM DBT005  fct_orders  (models/marts/fct_orders.sql:12)
+  Hard-coded relation analytics.prod.dim_customers: dbt cannot see this dependency (no lineage, wrong build order) and it will not follow dev/prod targets.
+  fix: Replace with {{ ref('...') }} or {{ source('...', '...') }}.
+
+MEDIUM DBT010  fct_orders  (models/marts/fct_orders.sql:14)
+  The incremental filter uses '>' max(timestamp): rows that share the max timestamp or arrive late are skipped forever.
+  fix: Use '>=' with a lookback window (e.g. max(ts) - interval '3 days') and rely on unique_key to de-duplicate.
+
+LOW    DBT009  dim_customers  (models/marts/dim_customers.sql:1)
+  SELECT * in a mart: upstream columns leak into the public model and a new upstream column changes the contract.
+  fix: List the columns explicitly.
+
+11 findings: 5 high, 5 medium, 1 low
+
+[exit code 1]

@@ -1,0 +1,11 @@
+06:10:01  Running with dbt=1.8.7
+06:10:03  Found 42 models, 118 data tests, 9 sources, 0 exposures
+06:10:05  1 of 42 START sql view model staging.stg_orders ................ [RUN]
+06:10:06  1 of 42 OK created sql view model staging.stg_orders ........... [SUCCESS 1 in 0.91s]
+06:10:06  2 of 42 START sql incremental model marts.fct_orders ........... [RUN]
+06:10:09  2 of 42 ERROR creating sql incremental model marts.fct_orders .. [ERROR in 2.80s]
+06:10:20  Completed with 1 error and 0 warnings:
+06:10:20  Database Error in model fct_orders (models/marts/fct_orders.sql)
+06:10:20    100038 (22018): Numeric value 'N/A' is not recognized
+06:10:20    compiled code at target/run/shop/models/marts/fct_orders.sql
+06:10:20  Done. PASS=1 WARN=0 ERROR=1 SKIP=40 TOTAL=42

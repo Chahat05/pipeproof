@@ -1,0 +1,22 @@
+PIPELINE TRIAGE
+
+first error   line 6: 06:10:09  2 of 42 ERROR creating sql incremental model marts.fct_orders .. [ERROR in 2.80s]
+
+signature     dbt-database-error (sql): dbt model failed in the warehouse
+  evidence    line 8: 06:10:20  Database Error in model fct_orders (models/marts/fct_orders.sql)
+  likely      SQL error surfaced by the warehouse (see the next lines); Permissions on a new source; Type mismatch in a UNION or incremental merge
+  check next  Run the compiled SQL in target/run/... directly; Read the warehouse error line that follows
+  fix         Fix the compiled SQL; for incremental models also check the existing table's column types (on_schema_change).
+
+signature     snowflake-numeric-not-recognized (bad_data): Snowflake: text value cannot be cast to a number
+  evidence    line 9: 06:10:20    100038 (22018): Numeric value 'N/A' is not recognized
+  likely      A non-numeric value (e.g. 'N/A', '', '1,234') landed in a numeric column; Delimiter/quoting shift moved values into the wrong column
+  check next  SELECT the raw column WHERE TRY_TO_NUMBER(col) IS NULL AND col IS NOT NULL; Check the file's delimiter and quote settings for the failing file
+  fix         Use TRY_TO_NUMBER/TRY_CAST into a quarantine column, and route rejects to an error table instead of failing the load.
+
+timeline      None -> None  attempts: n/a
+
+not determined from this log:
+  - No stack trace in the log: the failing code location is not shown.
+
+[exit code 0]

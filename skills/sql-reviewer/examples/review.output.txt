@@ -1,0 +1,31 @@
+HIGH   SR002 not-in-nullable-subquery  revenue_by_month.sql:5
+  > WHERE o.order_id NOT IN (SELECT r.order_id FROM refunds r)
+  why: x NOT IN (SELECT y ...) returns no rows at all if the sub-query yields a single NULL (x <> NULL is UNKNOWN, never TRUE).
+  fix: Use NOT EXISTS (SELECT 1 FROM ... WHERE y = x), or add WHERE y IS NOT NULL inside the sub-query.
+  prove: SELECT COUNT(*) AS null_values FROM refunds r WHERE r.order_id IS NULL;  -- a count > 0 means NOT IN matches nothing
+
+HIGH   SR001 fan-out-join  revenue_by_month.sql:11
+  > SUM(p.order_total)                 AS revenue,
+  why: SUM(p.order_total) is computed after joining order_items on order_id, which is not a unique key of order_items: each p row is repeated once per matching order_items row, so p.order_total is multiplied (fan-out).
+  fix: Aggregate order_items to one row per order_id in a CTE before joining, or compute SUM(p.order_total) at the p grain. SUM(DISTINCT ...) is not a fix (it also merges equal values).
+  prove: WITH paid AS ( SELECT o.order_id, o.customer_id, o.order_total, o.created_at FROM orders o WHERE o.order_id NOT IN (SELECT r.order_id FROM refunds r) AND o.status <> 'test' ) SELECT p.order_id, COUNT(*) AS rows_per_key FROM paid p JOIN order_items oi ON oi.order_id = p.order_id LEFT JOIN customers c ON c.customer_id = p.customer_id GROUP BY p.order_id HAVING COUNT(*) > 1 ORDER BY rows_per_key DESC LIMIT 10;
+
+HIGH   SR004 left-join-filtered-in-where  revenue_by_month.sql:16
+  > WHERE c.region = 'EMEA'
+  why: c is LEFT JOINed, but the WHERE clause filters on c.region. Rows with no match have NULL there, the filter drops them, and the LEFT JOIN silently becomes an INNER JOIN.
+  fix: Move the condition into the join: LEFT JOIN customers c ON ... AND c.region ..., or make the INNER JOIN explicit if that is what you want.
+
+MEDIUM SR005 non-sargable-predicate  revenue_by_month.sql:17
+  > AND YEAR(p.created_at) = 2026
+  why: YEAR(p.created_at) in WHERE wraps the column in a function, so indexes, partition pruning and clustering (Snowflake micro-partitions, BigQuery partitions) cannot be used: every row is scanned.
+  fix: Compare the bare column instead: col >= DATE 'yyyy-01-01' AND col < DATE 'yyyy+1-01-01'.
+
+LOW    SR007 inequality-drops-nulls  revenue_by_month.sql:6
+  > AND o.status <> 'test'
+  why: o.status <> ... also excludes rows where o.status IS NULL (NULL <> 'a' is UNKNOWN). Often unintended, e.g. status <> 'cancelled' drops orders with no status.
+  fix: If NULLs should stay: o.status IS DISTINCT FROM <value>, or (o.status <> <value> OR o.status IS NULL).
+  prove: SELECT COUNT(*) FROM <table> WHERE o.status IS NULL;  -- rows this filter silently drops
+
+5 findings: 3 high, 1 medium, 1 low
+
+[exit code 1]

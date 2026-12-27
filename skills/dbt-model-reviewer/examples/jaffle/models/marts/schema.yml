@@ -1,0 +1,13 @@
+version: 2
+models:
+  - name: fct_orders
+    description: One row per order.
+    columns:
+      - name: order_id
+        tests: [not_null]
+      - name: discount_total
+        description: Discount applied to the order.
+  - name: fct_refunds
+    columns:
+      - name: refund_id
+        tests: [unique, not_null]

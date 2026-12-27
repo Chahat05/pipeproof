@@ -1,0 +1,3 @@
+No findings. (Static review only: run the query's grain checks on real data before shipping.)
+
+[exit code 0]

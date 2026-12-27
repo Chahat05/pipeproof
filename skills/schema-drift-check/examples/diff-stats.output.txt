@@ -1,0 +1,12 @@
+schema drift: orders_2026-03-01.csv  ->  orders_2026-03-02.csv
+rows: 120 -> 120
+
+BREAKING  possible_rename   customer_id -> cust_id       'customer_id' removed and 'cust_id' added (match score 1.00); every reader of 'customer_id' fails or reads NULL. Confirm the rename with the producer.
+BREAKING  type_changed      created_at                   TIMESTAMP -> DATE: time of day / time zone information is lost or reinterpreted
+RISKY     cardinality_shift created_at                   distinct values 120 -> 64 (distinct/rows 1.00 -> 0.53)
+RISKY     new_values        status                       unseen values ['DELIVERED', 'PLACED', 'REFUNDED', 'SHIPPED'] (same values with different case/whitespace); filters/CASE on the old values ['delivered', 'placed', 'refunded', 'shipped'] now miss rows
+SAFE      column_added      channel                      new column 'channel' (VARCHAR); breaks only SELECT * consumers and positional inserts
+
+2 breaking, 2 risky, 1 safe  ->  BLOCK
+
+[exit code 2]

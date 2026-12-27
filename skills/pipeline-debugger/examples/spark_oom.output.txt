@@ -1,0 +1,18 @@
+PIPELINE TRIAGE
+
+first error   line 4: 26/03/02 02:44:12 ERROR TaskSetManager: Task 17 in stage 7.0 failed 4 times; aborting job
+exception     line 6: SparkException: Job aborted due to stage failure: Task 17 in stage 7.0 failed 4 times
+
+signature     spark-oom (resources): Spark executor/driver ran out of memory
+  evidence    line 2: 26/03/02 02:31:55 WARN TaskSetManager: Lost task 17.0 in stage 7.0 (TID 2817) (10.0.3.21 executor 4): ExecutorLostFailure (executor 4 exited caused by one of the running tasks) Reason: Container killed by YARN for exceeding memory limits. 14.2 GB of 14 GB physical memory used.
+  likely      Skewed join key sending most rows to one task; collect()/toPandas() on a large DataFrame; Too few shuffle partitions for the data volume
+  check next  Spark UI: max vs median task input size on the failing stage (skew); Search the code for collect(), toPandas(), broadcast of a large table
+  fix         Salt or pre-aggregate the skewed key, enable AQE skew join, raise spark.sql.shuffle.partitions; increase memory only after ruling out skew.
+
+timeline      26/03/02 02:14:07 -> 26/03/02 02:44:12  attempts: n/a
+
+not determined from this log:
+  - Every stack frame is library code: the call site in your code is not in this log.
+  - A known failure signature (line 2) appears BEFORE the first ERROR line (4): treat the earlier line as the likely root cause.
+
+[exit code 0]

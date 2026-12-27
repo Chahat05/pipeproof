@@ -1,0 +1,14 @@
+{
+  "dataset": "orders",
+  "checks": [
+    {"type": "row_count", "min": 100},
+    {"type": "not_null", "column": "order_id"},
+    {"type": "unique", "columns": ["order_id"]},
+    {"type": "not_null", "column": "customer_id"},
+    {"type": "accepted_values", "column": "status", "values": ["placed", "shipped", "delivered", "refunded"]},
+    {"type": "range", "column": "order_total", "min": 0, "max": 100000},
+    {"type": "regex", "column": "email", "pattern": "^[^@ ]+@[^@ ]+\\.[a-z]{2,}$"},
+    {"type": "relationship", "column": "customer_id", "to": "customers.csv", "to_column": "customer_id"},
+    {"type": "freshness", "column": "created_at", "max_age_hours": 48, "severity": "warn"}
+  ]
+}

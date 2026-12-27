@@ -1,0 +1,26 @@
+PIPELINE TRIAGE
+
+first error   line 5: [2026-03-02 06:00:05] {taskinstance.py:1937} ERROR - Task failed with exception
+exception     line 15: KeyError: 'customer_id'
+your code     /opt/airflow/dags/etl/transform.py:12 in enrich  (log line 13)
+              src/etl/transform.py  (source line matches the log)
+                  9  def enrich(rows):
+                 10      out = []
+                 11      for r in rows:
+                 12>         r["customer_key"] = int(r["customer_id"])  # breaks when the feed renames the column
+                 13          out.append(r)
+                 14      return out
+
+signature     py-keyerror-column (schema_change): A column or key the code expects is missing
+  evidence    line 15: KeyError: 'customer_id'
+  likely      Upstream renamed or dropped a column; A JSON payload changed shape; Case or whitespace differs in a header
+  check next  Compare the current input header/schema with the last good run (schema-drift-check skill); grep the code for the missing key to find who reads it
+  fix         Map the new column name explicitly (or fail fast with a clear schema check) instead of indexing by a name that can disappear.
+
+timeline      2026-03-02, 06:00:01 -> 2026-03-02 06:05:09  attempts: [1, 2]
+
+not determined from this log:
+  - 2 stack traces found; the first is reported as the root cause, later ones are often consequences.
+  - Retries seen (attempts [1, 2]): check whether the error is the same on every attempt.
+
+[exit code 0]
